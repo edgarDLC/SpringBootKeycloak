@@ -22,23 +22,30 @@ import java.util.List;
 @Service
 @Slf4j
 public class KeycloakServiceImpl implements IKeycloakService {
+	private final KeycloakProvider keycloakProvider;
+
+    public KeycloakServiceImpl(KeycloakProvider keycloakProvider) {
+        this.keycloakProvider = keycloakProvider;
+    }
 	/**
      * Metodo para listar todos los usuarios de Keycloak
      * @return List<UserRepresentation>
      */
-    public List<UserRepresentation> findAllUsers(){
-        return KeycloakProvider.getRealmResource()
+    @Override
+    public List<UserRepresentation> findAllUsers() {
+        return keycloakProvider.getRealmResource()  // ✅ instancia, no static
                 .users()
                 .list();
     }
-
+   
 
     /**
      * Metodo para buscar un usuario por su username
      * @return List<UserRepresentation>
      */
+    @Override
     public List<UserRepresentation> searchUserByUsername(String username) {
-        return KeycloakProvider.getRealmResource()
+        return keycloakProvider.getRealmResource()  // ✅ instancia, no static
                 .users()
                 .searchByUsername(username, true);
     }
@@ -48,10 +55,11 @@ public class KeycloakServiceImpl implements IKeycloakService {
      * Metodo para crear un usuario en keycloak
      * @return String
      */
+    @Override
     public String createUser(@NonNull UserDTO userDTO) {
-
         int status = 0;
-        UsersResource userResource = KeycloakProvider.getUserResource();
+        UsersResource userResource = keycloakProvider.getUserResource();
+        
         //datos del usuario
         UserRepresentation userRepresentation = new UserRepresentation();
         userRepresentation.setFirstName(userDTO.getFirstName());
@@ -76,7 +84,7 @@ public class KeycloakServiceImpl implements IKeycloakService {
 
             userResource.get(userId).resetPassword(credentialRepresentation);
 
-            RealmResource realmResource = KeycloakProvider.getRealmResource();
+            RealmResource realmResource = keycloakProvider.getRealmResource();
 
             List<RoleRepresentation> roleRepresentation = null;
             //Estraemos todos los roles y asignamos los roles
@@ -110,8 +118,9 @@ public class KeycloakServiceImpl implements IKeycloakService {
      * Metodo para borrar un usuario en keycloak
      * @return void
      */
+    @Override
     public void deleteUser(String userId){
-        KeycloakProvider.getUserResource()
+    	keycloakProvider.getUserResource()
                 .get(userId)
                 .remove();
     }
@@ -121,6 +130,7 @@ public class KeycloakServiceImpl implements IKeycloakService {
      * Metodo para actualizar un usuario en keycloak
      * @return void
      */
+    @Override
     public void updateUser(String userId, @NonNull UserDTO userDTO){
 
         CredentialRepresentation credentialRepresentation = new CredentialRepresentation();
@@ -138,7 +148,7 @@ public class KeycloakServiceImpl implements IKeycloakService {
         user.setCredentials(Collections.singletonList(credentialRepresentation));
         //user.setCredentials(Collections.singletonList(credentialRepresentation));
 
-        UserResource userResource = KeycloakProvider.getUserResource().get(userId);
+        UserResource userResource = keycloakProvider.getUserResource().get(userId);
         userResource.update(user);
     }
 }

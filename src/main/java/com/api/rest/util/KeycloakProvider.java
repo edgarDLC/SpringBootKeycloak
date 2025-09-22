@@ -6,33 +6,36 @@ import org.keycloak.admin.client.KeycloakBuilder;
 import org.keycloak.admin.client.resource.RealmResource;
 import org.keycloak.admin.client.resource.UsersResource;
 
+import org.springframework.stereotype.Component;
+import com.api.rest.config.KeycloakProperties;
+
+@Component
 public class KeycloakProvider {
-	private static final String SERVER_URL = "http://localhost:8082";//url servidor de keycloak
-    private static final String REALM_NAME = "spring-boot-realm-dev";//reino que vamos a usar
-    private static final String REALM_MASTER = "master";
-    private static final String ADMIN_CLI = "admin-cli";
-    private static final String USER_CONSOLE = "admin";
-    private static final String PASSWORD_CONSOLE = "admin";
-    private static final String CLIENT_SECRET = "e2qLWmfXzq1EhZIyBUBBTUxcktq1VhhE";
-    
-    public static RealmResource getRealmResource() {
-        Keycloak keycloak = KeycloakBuilder.builder()
-                .serverUrl(SERVER_URL)
-                .realm(REALM_MASTER)
-                .clientId(ADMIN_CLI)
-                .username(USER_CONSOLE)
-                .password(PASSWORD_CONSOLE)
-                .clientSecret(CLIENT_SECRET)
+	private final KeycloakProperties properties;
+
+    public KeycloakProvider(KeycloakProperties properties) {
+        this.properties = properties;
+    }
+
+    private Keycloak getInstance() {
+        return KeycloakBuilder.builder()
+                .serverUrl(properties.getServerUrl())
+                .realm(properties.getRealmMaster()) // usamos master para login admin
+                .clientId(properties.getClientId())
+                .clientSecret(properties.getClientSecret())
+                .username(properties.getUsername())
+                .password(properties.getPassword())
                 .resteasyClient(new ResteasyClientBuilderImpl()
                         .connectionPoolSize(10)
                         .build())
                 .build();
-
-        return keycloak.realm(REALM_NAME);
     }
 
-    public static UsersResource getUserResource() {
-        RealmResource realmResource = getRealmResource();
-        return realmResource.users();
+    public RealmResource getRealmResource() {
+        return getInstance().realm(properties.getRealmName()); // usamos el realm del proyecto
+    }
+
+    public UsersResource getUserResource() {
+        return getRealmResource().users();
     }
 }
